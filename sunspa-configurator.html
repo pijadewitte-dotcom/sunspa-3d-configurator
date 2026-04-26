@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sunspa Benelux — Ruimte Configurator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --cream: #f5f0e8;
+    --sand: #e8ddd0;
+    --warm-brown: #8b6f5e;
+    --dark: #1a1410;
+    --charcoal: #2d2620;
+    --gold: #c9a96e;
+    --gold-light: #e8c990;
+    --steam: rgba(255,255,255,0.06);
+    --red: #c0392b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--dark);
+    color: var(--cream);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 48px;
+    border-bottom: 1px solid rgba(201,169,110,0.2);
+    position: sticky;
+    top: 0;
+    background: rgba(26,20,16,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 300;
+    letter-spacing: 0.12em;
+    color: var(--gold);
+  }
+  .logo span { color: var(--cream); }
+
+  .header-tag {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--warm-brown);
+  }
+
+  .app-grid {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    min-height: calc(100vh - 73px);
+  }
+
+  /* LEFT PANEL */
+  .panel {
+    background: var(--charcoal);
+    border-right: 1px solid rgba(201,169,110,0.15);
+    overflow-y: auto;
+    position: relative;
+  }
+
+  .panel-section {
+    padding: 28px 32px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(201,169,110,0.2);
+  }
+
+  .field-group { margin-bottom: 18px; }
+
+  .field-label {
+    font-size: 12px;
+    color: var(--warm-brown);
+    margin-bottom: 8px;
+    letter-spacing: 0.05em;
+  }
+
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  input[type="number"] {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px;
+    color: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    padding: 10px 36px 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="number"]:focus {
+    border-color: var(--gold);
+    background: rgba(201,169,110,0.06);
+  }
+  input[type="number"]::-webkit-inner-spin-button { opacity: 0.3; }
+
+  .unit {
+    position: absolute;
+    right: 12px;
+    font-size: 11px;
+    color: var(--warm-brown);
+    pointer-events: none;
+  }
+
+  /* Type toggle */
+  .type-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .type-btn {
+    padding: 12px;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .type-btn .icon { font-size: 22px; }
+  .type-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .type-btn.active {
+    background: rgba(201,169,110,0.12);
+    border-color: var(--gold);
+    color: var(--gold-light);
+  }
+
+  /* Personen slider */
+  .slider-wrap { position: relative; }
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 3px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--gold);
+    cursor: pointer;
+    border: 2px solid var(--dark);
+    box-shadow: 0 0 8px rgba(201,169,110,0.4);
+  }
+  .slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--warm-brown);
+    margin-top: 6px;
+  }
+
+  .persons-display {
+    text-align: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 36px;
+    color: var(--gold);
+    line-height: 1;
+    margin: 4px 0 12px;
+  }
+  .persons-display span { font-size: 14px; color: var(--warm-brown); font-family: 'DM Sans', sans-serif; }
+
+  /* Budget */
+  .budget-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .budget-chip {
+    padding: 6px 12px;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+  .budget-chip:hover { border-color: var(--gold); color: var(--gold); }
+  .budget-chip.active {
+    background: var(--gold);
+    color: var(--dark);
+    border-color: var(--gold);
+    font-weight: 500;
+  }
+
+  /* Results count */
+  .results-banner {
+    padding: 16px 32px;
+    background: rgba(201,169,110,0.06);
+    border-bottom: 1px solid rgba(201,169,110,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .results-count {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 24px;
+    color: var(--gold);
+  }
+  .results-count span { font-size: 13px; font-family: 'DM Sans', sans-serif; color: var(--warm-brown); }
+
+  /* Product cards in panel */
+  .product-list { padding: 16px 24px; display: flex; flex-direction: column; gap: 10px; }
+
+  .product-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .product-card:hover {
+    border-color: rgba(201,169,110,0.4);
+    background: rgba(201,169,110,0.05);
+    transform: translateX(3px);
+  }
+  .product-card.selected {
+    border-color: var(--gold);
+    background: rgba(201,169,110,0.08);
+  }
+
+  .product-icon-wrap {
+    width: 44px;
+    height: 44px;
+    background: rgba(201,169,110,0.1);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .product-info { flex: 1; min-width: 0; }
+  .product-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--cream);
+    margin-bottom: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .product-dims {
+    font-size: 11px;
+    color: var(--warm-brown);
+    margin-bottom: 4px;
+  }
+  .product-price {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px;
+    color: var(--gold);
+  }
+
+  .product-badge {
+    font-size: 10px;
+    background: rgba(201,169,110,0.15);
+    color: var(--gold);
+    padding: 2px 7px;
+    border-radius: 10px;
+    align-self: flex-start;
+    flex-shrink: 0;
+    letter-spacing: 0.05em;
+  }
+
+  .fit-indicator {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    margin-top: 4px;
+  }
+  .fit-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .fit-dot.green { background: #4caf86; }
+  .fit-dot.orange { background: #e8a62c; }
+  .fit-dot.red { background: var(--red); }
+
+  /* RIGHT — 3D viewport */
+  .viewport-wrap {
+    position: relative;
+    background: #0d0b08;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .viewport-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .view-tabs { display: flex; gap: 4px; }
+  .view-tab {
+    padding: 6px 14px;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--warm-brown);
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+  .view-tab.active {
+    background: rgba(201,169,110,0.12);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  #canvas3d {
+    flex: 1;
+    width: 100%;
+    display: block;
+    cursor: grab;
+  }
+  #canvas3d:active { cursor: grabbing; }
+
+  /* Info overlay on canvas */
+  .canvas-overlay {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    pointer-events: none;
+  }
+
+  .selected-info {
+    margin: 24px;
+    background: rgba(26,20,16,0.88);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(201,169,110,0.25);
+    border-radius: 14px;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    pointer-events: all;
+  }
+
+  .sel-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+  .sel-meta { font-size: 12px; color: var(--warm-brown); }
+  .sel-price {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    color: var(--gold);
+    flex-shrink: 0;
+  }
+
+  .cta-btn {
+    padding: 12px 24px;
+    background: var(--gold);
+    color: var(--dark);
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    pointer-events: all;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .cta-btn:hover {
+    background: var(--gold-light);
+    transform: translateY(-1px);
+  }
+
+  /* Room size indicator */
+  .room-stats {
+    position: absolute;
+    top: 70px;
+    right: 20px;
+    background: rgba(26,20,16,0.8);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(201,169,110,0.2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 12px;
+    pointer-events: none;
+  }
+  .room-stats div { color: var(--warm-brown); margin-bottom: 2px; }
+  .room-stats strong { color: var(--gold); }
+
+  /* No results */
+  .no-results {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 32px;
+    text-align: center;
+    color: var(--warm-brown);
+    gap: 12px;
+  }
+  .no-results .emoji { font-size: 40px; }
+  .no-results p { font-size: 13px; line-height: 1.6; }
+
+  /* Empty state */
+  .empty-viewport {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--warm-brown);
+    gap: 16px;
+    text-align: center;
+    padding: 40px;
+  }
+  .empty-viewport .big-icon { font-size: 64px; opacity: 0.3; }
+  .empty-viewport h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    color: var(--cream);
+    opacity: 0.4;
+    font-weight: 300;
+  }
+  .empty-viewport p { font-size: 13px; max-width: 300px; line-height: 1.6; opacity: 0.6; }
+
+  .hidden { display: none !important; }
+
+  /* Canvas container sizing */
+  #canvasContainer {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Scrollbar styling */
+  .panel::-webkit-scrollbar { width: 4px; }
+  .panel::-webkit-scrollbar-track { background: transparent; }
+  .panel::-webkit-scrollbar-thumb { background: rgba(201,169,110,0.2); border-radius: 2px; }
+
+  @media (max-width: 900px) {
+    .app-grid { grid-template-columns: 1fr; }
+    header { padding: 16px 24px; }
+    .panel-section { padding: 20px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SUNSPA <span>BENELUX</span></div>
+  <div class="header-tag">Wellness Ruimte Configurator</div>
+  <div class="header-tag">sunspabenelux.be</div>
+</header>
+
+<div class="app-grid">
+
+  <!-- LEFT PANEL -->
+  <div class="panel" id="leftPanel">
+
+    <!-- Ruimte afmetingen -->
+    <div class="panel-section">
+      <div class="section-label">Uw Ruimte</div>
+
+      <div class="field-group">
+        <div class="field-label">Breedte & Diepte</div>
+        <div class="input-row">
+          <div class="input-wrap">
+            <input type="number" id="roomW" value="400" min="100" max="2000" step="10">
+            <span class="unit">cm</span>
+          </div>
+          <div class="input-wrap">
+            <input type="number" id="roomD" value="350" min="100" max="2000" step="10">
+            <span class="unit">cm</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Hoogte</div>
+        <div class="input-wrap">
+          <input type="number" id="roomH" value="240" min="180" max="500" step="5">
+          <span class="unit">cm</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Product type -->
+    <div class="panel-section">
+      <div class="section-label">Producttype</div>
+      <div class="type-toggle">
+        <button class="type-btn active" data-type="both" onclick="setType('both')">
+          <span class="icon">🛁🧖</span>
+          <span>Alles</span>
+        </button>
+        <button class="type-btn" data-type="jacuzzi" onclick="setType('jacuzzi')">
+          <span class="icon">🛁</span>
+          <span>Jacuzzi</span>
+        </button>
+        <button class="type-btn" data-type="sauna" onclick="setType('sauna')">
+          <span class="icon">🧖</span>
+          <span>Infraroodcabine</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Personen -->
+    <div class="panel-section">
+      <div class="section-label">Aantal Personen</div>
+      <div class="persons-display" id="personsDisplay">2 <span>personen</span></div>
+      <input type="range" id="personsSlider" min="1" max="8" value="2" oninput="updatePersons(this.value)">
+      <div class="slider-labels"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+    </div>
+
+    <!-- Budget -->
+    <div class="panel-section">
+      <div class="section-label">Budget</div>
+      <div class="budget-chips">
+        <button class="budget-chip active" data-budget="all" onclick="setBudget('all')">Alles</button>
+        <button class="budget-chip" data-budget="6000" onclick="setBudget('6000')">t/m €6.000</button>
+        <button class="budget-chip" data-budget="10000" onclick="setBudget('10000')">€6k – €10k</button>
+        <button class="budget-chip" data-budget="plus" onclick="setBudget('plus')">€10.000+</button>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="results-banner">
+      <div>
+        <div class="results-count"><span id="matchCount">0</span> <span>modellen passen</span></div>
+      </div>
+      <div style="font-size:11px; color: var(--warm-brown); text-align:right;">
+        Ruimte: <strong id="roomSqm" style="color:var(--gold)">0</strong> m²
+      </div>
+    </div>
+
+    <div class="product-list" id="productList"></div>
+
+  </div>
+
+  <!-- RIGHT — 3D VIEW -->
+  <div class="viewport-wrap">
+
+    <div class="viewport-top">
+      <div class="view-tabs">
+        <button class="view-tab active" onclick="setView('3d')">3D Perspectief</button>
+        <button class="view-tab" onclick="setView('top')">Bovenaanzicht</button>
+        <button class="view-tab" onclick="setView('front')">Vooraanzicht</button>
+      </div>
+      <div style="font-size:11px; color: var(--warm-brown);">Sleep om te roteren · Scroll om te zoomen</div>
+    </div>
+
+    <div id="canvasContainer">
+      <div class="empty-viewport" id="emptyState">
+        <div class="big-icon">🛁</div>
+        <h2>Vul uw ruimte in</h2>
+        <p>Geef de afmetingen van uw ruimte op om te zien welke wellness producten er perfect in passen.</p>
+      </div>
+      <canvas id="canvas3d" class="hidden"></canvas>
+
+      <div class="room-stats hidden" id="roomStats">
+        <div>Ruimte: <strong id="statW">—</strong> × <strong id="statD">—</strong> cm</div>
+        <div>Hoogte: <strong id="statH">—</strong> cm</div>
+        <div>Oppervlak: <strong id="statSqm">—</strong> m²</div>
+      </div>
+
+      <div class="canvas-overlay hidden" id="selectedOverlay">
+        <div class="selected-info" id="selectedInfo">
+          <div>
+            <div class="sel-name" id="selName">—</div>
+            <div class="sel-meta" id="selMeta">—</div>
+          </div>
+          <div class="sel-price" id="selPrice">—</div>
+          <a href="https://www.sunspabenelux.be" target="_blank" class="cta-btn">Bekijk op website →</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+
+// ======================================================
+// PRODUCT DATA — Sunspa Benelux
+// ======================================================
+const PRODUCTS = [
+  // === JACUZZI'S ===
+  {
+    id: 'j1', type: 'jacuzzi', name: 'Enjoy Spa Compact 2P',
+    persons: 2, w: 159, d: 159, h: 75,
+    price: 3895, priceLabel: '€3.895', priceRange: '6000',
+    jets: 28, brand: 'Enjoy Spa', plugPlay: true,
+    url: 'https://www.sunspabenelux.be/cat/jacuzzis/1-3-personen-be/',
+    color: 0x4a9eff
+  },
+  {
+    id: 'j2', type: 'jacuzzi', name: 'Sunspa Mini 2P',
+    persons: 2, w: 159, d: 213, h: 84,
+    price: 4995, priceLabel: '€4.995', priceRange: '6000',
+    jets: 46, brand: 'Sunspa', plugPlay: false,
+    url: 'https://www.sunspabenelux.be/cat/jacuzzis/1-3-personen-be/',
+    color: 0x4a9eff
+  },
+  {
+    id: 'j3', type: 'jacuzzi', name: 'MySpa Duo 3P',
+    persons: 3, w: 185, d: 185, h: 80,
+    price: 5995, priceLabel: '€5.995', priceRange: '6000',
+    jets: 38, brand: 'MySpa', plugPlay: true,
+    url: 'https://www.sunspabenelux.be/cat/jacuzzis/',
+    color: 0x4a9eff
+  },
+  {
+    id: 'j4', type: 'jacuzzi', name: 'Sunspa Comfort 4P',
+    persons: 4, w: 200, d: 200, h: 85,
+    price: 7500, priceLabel: '€7.500', priceRange: '10000',
+    jets: 52, brand: 'Sunspa', plugPlay: false,
+    url: 'https://www.sunspabenelux.be/cat/jacuzzis/3-5-personen-be/',
+    color: 0x4a9eff
+  },
+  {
+    id: 'j5', type: 'jacuzzi', name: 'Fox Spa Deluxe 5P',
+    persons: 5, w: 220, d: 220, h: 90,
+    price: 9200, priceLabel: '€9.200', priceRange: '10000',
+    jets: 68, brand: 'Fox Spa', plugPlay: false,
+    url: 'https://www.sunspabenelux.be/cat/jacuzzis/3-5-personen-be/',
+    color: 0x4a9eff
+  },
+  {
+    id: 'j6', type: 'jacuzzi', name: 'Sunspa Grande 5P',
+    persons: 5, w: 236, d: 236, h: 96,
+    price: 11500, priceLabel: '€11.500', priceRange: 'plus',
+    jets: 103, brand: 'Sunspa', plugPlay: false,
+    url: 'https://www.sunspabenelux.be/cat/jacuzzis/5-personen-be/',
+    color: 0x4a9eff
+  },
+  {
+    id: 'j7', type: 'jacuzzi', name: 'Bullfrog M8 5P',
+    persons: 5, w: 224, d: 224, h: 91,
+    price: 13500, priceLabel: '€13.500', priceRange: 'plus',
+    jets: 44, brand: 'Bullfrog', plugPlay: false,
+    url: 'https://www.sunspabenelux.be/cat/jacuzzis/5-personen-be/',
+    color: 0x4a9eff
+  },
+  {
+    id: 'j8', type: 'jacuzzi', name: 'MySpa XL Zwemspa 7P',
+    persons: 7, w: 275, d: 230, h: 95,
+    price: 18500, priceLabel: '€18.500', priceRange: 'plus',
+    jets: 85, brand: 'MySpa', plugPlay: false,
+    url: 'https://www.sunspabenelux.be/cat/jacuzzis/5-personen-be/',
+    color: 0x4a9eff
+  },
+
+  // === INFRAROODCABINES ===
+  {
+    id: 's1', type: 'sauna', name: 'Sumum 1P Infrarood',
+    persons: 1, w: 90, d: 90, h: 190,
+    price: 1695, priceLabel: '€1.695', priceRange: '6000',
+    stralers: 'Carbon', brand: 'Health Company', wood: 'Hemlock',
+    url: 'https://www.sunspabenelux.be/p/sumum-1-persoons-infrarood-sauna/',
+    color: 0xc8803a
+  },
+  {
+    id: 's2', type: 'sauna', name: 'Vitrum 1P Infrarood',
+    persons: 1, w: 100, d: 100, h: 195,
+    price: 1995, priceLabel: '€1.995', priceRange: '6000',
+    stralers: 'Keramisch', brand: 'Health Company', wood: 'Red Cedar',
+    url: 'https://www.sunspabenelux.be/p/vitrum-1-persoons-infrarood-sauna/',
+    color: 0xc8803a
+  },
+  {
+    id: 's3', type: 'sauna', name: 'Sumum Wit 2P Infrarood',
+    persons: 2, w: 110, d: 110, h: 200,
+    price: 2495, priceLabel: '€2.495', priceRange: '6000',
+    stralers: 'Carbon', brand: 'Sumum', wood: 'Hemlock',
+    url: 'https://www.sunspabenelux.be/p/sumum-wit-2-persoons-infrarood-sauna/',
+    color: 0xe8e0d4
+  },
+  {
+    id: 's4', type: 'sauna', name: 'Hemlock Magnus 2P',
+    persons: 2, w: 120, d: 100, h: 195,
+    price: 3250, priceLabel: '€3.250', priceRange: '6000',
+    stralers: 'Carbon', brand: 'Sumum', wood: 'Hemlock', uitschuifbaar: true,
+    url: 'https://www.sunspabenelux.be/cat/infrarood-saunas-be-saunas-be/',
+    color: 0xc8803a
+  },
+  {
+    id: 's5', type: 'sauna', name: 'Sumum Wit 3P Infrarood',
+    persons: 3, w: 130, d: 110, h: 200,
+    price: 3495, priceLabel: '€3.495', priceRange: '6000',
+    stralers: 'Carbon', brand: 'Sumum', wood: 'Hemlock',
+    url: 'https://www.sunspabenelux.be/p/sumum-wit-3-persoons-infrarood-sauna/',
+    color: 0xe8e0d4
+  },
+  {
+    id: 's6', type: 'sauna', name: 'Sumum Quatro 4P',
+    persons: 4, w: 160, d: 110, h: 200,
+    price: 4495, priceLabel: '€4.495', priceRange: '6000',
+    stralers: 'Carbon', brand: 'Health Company', wood: 'Red Cedar',
+    url: 'https://www.sunspabenelux.be/p/sumum-quatro-infrarood-sauna/',
+    color: 0xc8803a
+  },
+  {
+    id: 's7', type: 'sauna', name: 'Infra4Health 5P Premium',
+    persons: 5, w: 190, d: 120, h: 205,
+    price: 6500, priceLabel: '€6.500', priceRange: '10000',
+    stralers: 'Full Spectrum', brand: 'Infra4Health', wood: 'Red Cedar',
+    url: 'https://www.sunspabenelux.be/cat/infrarood-saunas-be-saunas-be/',
+    color: 0xc8803a
+  },
+];
+
+// ======================================================
+// STATE
+// ======================================================
+let state = {
+  roomW: 400, roomD: 350, roomH: 240,
+  type: 'both', persons: 2, budget: 'all',
+  selectedId: null, view: '3d'
+};
+
+let filtered = [];
+
+// ======================================================
+// FILTERING
+// ======================================================
+function getFiltered() {
+  const rw = state.roomW, rd = state.roomD;
+  const MARGIN = 100; // 50cm each side
+
+  return PRODUCTS.filter(p => {
+    // Type
+    if (state.type !== 'both' && p.type !== state.type) return false;
+    // Persons (show products up to the selected count)
+    if (p.persons > state.persons) return false;
+    // Budget
+    if (state.budget !== 'all') {
+      if (state.budget === '6000' && p.priceRange !== '6000') return false;
+      if (state.budget === '10000' && p.priceRange !== '10000') return false;
+      if (state.budget === 'plus' && p.priceRange !== 'plus') return false;
+    }
+    return true;
+  }).map(p => {
+    // Check fit — either orientation
+    const fits1 = (p.w + MARGIN <= rw) && (p.d + MARGIN <= rd);
+    const fits2 = (p.d + MARGIN <= rw) && (p.w + MARGIN <= rd);
+    // Height check
+    const fitsH = p.h <= state.roomH;
+    const fits = (fits1 || fits2) && fitsH;
+
+    // Tight fit
+    const tight1 = (p.w + MARGIN + 30 > rw || p.d + MARGIN + 30 > rd);
+    const tight2 = (p.d + MARGIN + 30 > rw || p.w + MARGIN + 30 > rd);
+    const tight = fits && (tight1 || tight2);
+
+    return { ...p, fits, tight };
+  }).sort((a, b) => {
+    if (a.fits && !b.fits) return -1;
+    if (!a.fits && b.fits) return 1;
+    return a.price - b.price;
+  });
+}
+
+// ======================================================
+// RENDER PRODUCT LIST
+// ======================================================
+function renderProductList() {
+  filtered = getFiltered();
+  const list = document.getElementById('productList');
+  const matchCount = filtered.filter(p => p.fits).length;
+  document.getElementById('matchCount').textContent = matchCount;
+
+  const rw = state.roomW, rd = state.roomD;
+  const sqm = ((rw / 100) * (rd / 100)).toFixed(1);
+  document.getElementById('roomSqm').textContent = sqm;
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="no-results"><div class="emoji">🔍</div><p>Geen producten gevonden voor uw selectie. Probeer de filters aan te passen.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(p => {
+    const icon = p.type === 'jacuzzi' ? '🛁' : '🧖';
+    const fitClass = p.fits ? (p.tight ? 'orange' : 'green') : 'red';
+    const fitLabel = p.fits ? (p.tight ? 'Krap passend' : 'Past perfect') : 'Te groot';
+    const badge = p.type === 'jacuzzi'
+      ? (p.plugPlay ? 'Plug & Play' : `${p.jets} jets`)
+      : (p.stralers || 'Infrarood');
+
+    return `
+      <div class="product-card ${state.selectedId === p.id ? 'selected' : ''}" onclick="selectProduct('${p.id}')">
+        <div class="product-icon-wrap">${icon}</div>
+        <div class="product-info">
+          <div class="product-name">${p.name}</div>
+          <div class="product-dims">${p.w} × ${p.d} × ${p.h} cm · ${p.persons}P · ${p.brand}</div>
+          <div class="fit-indicator">
+            <div class="fit-dot ${fitClass}"></div>
+            <span style="color:var(--warm-brown)">${fitLabel}</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0">
+          <div class="product-badge">${badge}</div>
+          <div class="product-price">${p.priceLabel}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ======================================================
+// CONTROLS
+// ======================================================
+function setType(t) {
+  state.type = t;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('active', b.dataset.type === t));
+  update();
+}
+
+function setBudget(b) {
+  state.budget = b;
+  document.querySelectorAll('.budget-chip').forEach(c => c.classList.toggle('active', c.dataset.budget === b));
+  update();
+}
+
+function updatePersons(v) {
+  state.persons = parseInt(v);
+  document.getElementById('personsDisplay').innerHTML = `${v} <span>${v == 1 ? 'persoon' : 'personen'}</span>`;
+  update();
+}
+
+function setView(v) {
+  state.view = v;
+  document.querySelectorAll('.view-tab').forEach(t => t.classList.toggle('active', t.textContent.toLowerCase().includes(v === '3d' ? '3d' : v === 'top' ? 'boven' : 'voor')));
+  if (camera) applyView();
+}
+
+['roomW', 'roomD', 'roomH'].forEach(id => {
+  document.getElementById(id).addEventListener('input', function() {
+    state[id] = parseInt(this.value) || 0;
+    update();
+  });
+});
+
+function selectProduct(id) {
+  state.selectedId = state.selectedId === id ? null : id;
+  renderProductList();
+  renderScene();
+  updateSelectedInfo();
+}
+
+function updateSelectedInfo() {
+  const overlay = document.getElementById('selectedOverlay');
+  if (!state.selectedId) {
+    overlay.classList.add('hidden');
+    return;
+  }
+  const p = PRODUCTS.find(x => x.id === state.selectedId);
+  if (!p) return;
+  overlay.classList.remove('hidden');
+  document.getElementById('selName').textContent = p.name;
+  document.getElementById('selMeta').textContent =
+    `${p.w} × ${p.d} × ${p.h} cm · ${p.persons} ${p.persons == 1 ? 'persoon' : 'personen'} · ${p.brand}`;
+  document.getElementById('selPrice').textContent = p.priceLabel;
+  document.querySelector('.cta-btn').href = p.url;
+}
+
+function update() {
+  renderProductList();
+  renderScene();
+  updateSelectedInfo();
+}
+
+// ======================================================
+// THREE.JS 3D
+// ======================================================
+let scene, camera, renderer, controls;
+let animFrame = null;
+
+function initThree() {
+  const canvas = document.getElementById('canvas3d');
+  const container = document.getElementById('canvasContainer');
+
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setClearColor(0x0d0b08, 1);
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x0d0b08, 800, 3000);
+
+  camera = new THREE.PerspectiveCamera(45, 1, 1, 5000);
+  camera.position.set(600, 500, 700);
+  camera.lookAt(0, 0, 0);
+
+  // Lights
+  const ambient = new THREE.AmbientLight(0xfff4e0, 0.4);
+  scene.add(ambient);
+
+  const sun = new THREE.DirectionalLight(0xfff4e0, 1.2);
+  sun.position.set(400, 600, 400);
+  sun.castShadow = true;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 3000;
+  sun.shadow.camera.left = -800;
+  sun.shadow.camera.right = 800;
+  sun.shadow.camera.top = 800;
+  sun.shadow.camera.bottom = -800;
+  sun.shadow.mapSize.set(2048, 2048);
+  scene.add(sun);
+
+  const fill = new THREE.DirectionalLight(0xa0c8ff, 0.3);
+  fill.position.set(-400, 200, -400);
+  scene.add(fill);
+
+  // Orbit controls (manual)
+  setupOrbitControls(canvas);
+
+  resize();
+  window.addEventListener('resize', resize);
+
+  animate();
+}
+
+function resize() {
+  const container = document.getElementById('canvasContainer');
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  if (w < 10 || h < 10) return;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+
+// Simple orbit controls
+let isDragging = false, lastMouse = {x: 0, y: 0};
+let spherical = { theta: Math.PI / 4, phi: Math.PI / 3.5, r: 900 };
+let target = new THREE.Vector3(0, 50, 0);
+
+function setupOrbitControls(canvas) {
+  canvas.addEventListener('mousedown', e => { isDragging = true; lastMouse = {x: e.clientX, y: e.clientY}; });
+  canvas.addEventListener('mouseup', () => isDragging = false);
+  canvas.addEventListener('mouseleave', () => isDragging = false);
+  canvas.addEventListener('mousemove', e => {
+    if (!isDragging || state.view !== '3d') return;
+    const dx = e.clientX - lastMouse.x;
+    const dy = e.clientY - lastMouse.y;
+    spherical.theta -= dx * 0.005;
+    spherical.phi = Math.max(0.2, Math.min(Math.PI / 2.1, spherical.phi + dy * 0.005));
+    lastMouse = {x: e.clientX, y: e.clientY};
+    updateCameraFromSpherical();
+  });
+  canvas.addEventListener('wheel', e => {
+    spherical.r = Math.max(200, Math.min(2500, spherical.r + e.deltaY * 0.8));
+    updateCameraFromSpherical();
+  }, { passive: true });
+
+  // Touch
+  let lastTouch = null;
+  canvas.addEventListener('touchstart', e => { if(e.touches.length === 1) lastTouch = {x: e.touches[0].clientX, y: e.touches[0].clientY}; });
+  canvas.addEventListener('touchmove', e => {
+    if (e.touches.length === 1 && lastTouch && state.view === '3d') {
+      const dx = e.touches[0].clientX - lastTouch.x;
+      const dy = e.touches[0].clientY - lastTouch.y;
+      spherical.theta -= dx * 0.005;
+      spherical.phi = Math.max(0.2, Math.min(Math.PI/2.1, spherical.phi + dy * 0.005));
+      lastTouch = {x: e.touches[0].clientX, y: e.touches[0].clientY};
+      updateCameraFromSpherical();
+    }
+  });
+}
+
+function updateCameraFromSpherical() {
+  const {theta, phi, r} = spherical;
+  camera.position.set(
+    target.x + r * Math.sin(phi) * Math.sin(theta),
+    target.y + r * Math.cos(phi),
+    target.z + r * Math.sin(phi) * Math.cos(theta)
+  );
+  camera.lookAt(target);
+}
+
+function applyView() {
+  if (state.view === '3d') {
+    spherical = { theta: Math.PI / 4, phi: Math.PI / 3.5, r: 900 };
+    updateCameraFromSpherical();
+  } else if (state.view === 'top') {
+    camera.position.set(target.x, 1200, target.z + 0.01);
+    camera.lookAt(target);
+  } else if (state.view === 'front') {
+    camera.position.set(target.x, 150, 1200);
+    camera.lookAt(target);
+  }
+}
+
+function animate() {
+  animFrame = requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+}
+
+// ======================================================
+// SCENE BUILDING
+// ======================================================
+function clearScene() {
+  const toRemove = [];
+  scene.traverse(obj => { if (obj.userData.dynamic) toRemove.push(obj); });
+  toRemove.forEach(obj => scene.remove(obj));
+}
+
+function mk(geo, mat) {
+  const m = new THREE.Mesh(geo, mat);
+  m.userData.dynamic = true;
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}
+
+function renderScene() {
+  const rw = state.roomW, rd = state.roomD, rh = state.roomH;
+  if (rw < 50 || rd < 50) return;
+
+  // Show/hide canvas
+  const canvas = document.getElementById('canvas3d');
+  const empty = document.getElementById('emptyState');
+  const stats = document.getElementById('roomStats');
+
+  canvas.classList.remove('hidden');
+  empty.classList.add('hidden');
+  stats.classList.remove('hidden');
+
+  document.getElementById('statW').textContent = rw;
+  document.getElementById('statD').textContent = rd;
+  document.getElementById('statH').textContent = rh;
+  document.getElementById('statSqm').textContent = ((rw/100)*(rd/100)).toFixed(1);
+
+  resize();
+  clearScene();
+
+  const s = 1; // scale 1:1 cm = unit
+
+  // Materials
+  const floorMat = new THREE.MeshLambertMaterial({ color: 0x1e1a16 });
+  const wallMat = new THREE.MeshLambertMaterial({ color: 0x252018, side: THREE.BackSide });
+  const wallEdgeMat = new THREE.MeshLambertMaterial({ color: 0x3a3020 });
+  const gridMat = new THREE.MeshBasicMaterial({ color: 0x332e24, wireframe: true });
+
+  // Floor
+  const floor = mk(new THREE.PlaneGeometry(rw, rd), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, 0, 0);
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // Grid overlay
+  const grid = new THREE.GridHelper(Math.max(rw, rd), Math.round(Math.max(rw, rd) / 50), 0x2a2520, 0x2a2520);
+  grid.userData.dynamic = true;
+  grid.position.y = 1;
+  scene.add(grid);
+
+  // Room walls (transparent box)
+  const wallThick = 8;
+  const wallColor = 0x2a2218;
+
+  // Back wall
+  const backWall = mk(new THREE.BoxGeometry(rw, rh, wallThick), wallEdgeMat);
+  backWall.position.set(0, rh/2, -rd/2);
+  scene.add(backWall);
+
+  // Left wall
+  const leftWall = mk(new THREE.BoxGeometry(wallThick, rh, rd), wallEdgeMat);
+  leftWall.position.set(-rw/2, rh/2, 0);
+  scene.add(leftWall);
+
+  // Right wall (subtle)
+  const rwMat = new THREE.MeshLambertMaterial({ color: 0x2a2218, opacity: 0.3, transparent: true });
+  const rightWall = mk(new THREE.BoxGeometry(wallThick, rh, rd), rwMat);
+  rightWall.position.set(rw/2, rh/2, 0);
+  scene.add(rightWall);
+
+  // Ceiling (very subtle)
+  const ceilMat = new THREE.MeshLambertMaterial({ color: 0x1a1610, opacity: 0.2, transparent: true });
+  const ceil = mk(new THREE.BoxGeometry(rw, wallThick, rd), ceilMat);
+  ceil.position.set(0, rh, 0);
+  scene.add(ceil);
+
+  // === DIMENSION LINES (floor) ===
+  const lineMat = new THREE.LineBasicMaterial({ color: 0xc9a96e, opacity: 0.5, transparent: true });
+  const lineY = 2;
+
+  function addLine(p1, p2) {
+    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...p1), new THREE.Vector3(...p2)]);
+    const line = new THREE.Line(geo, lineMat);
+    line.userData.dynamic = true;
+    scene.add(line);
+  }
+
+  addLine([-rw/2, lineY, rd/2], [rw/2, lineY, rd/2]);
+  addLine([-rw/2, lineY, -rd/2], [-rw/2, lineY, rd/2]);
+
+  // === PRODUCT MODEL ===
+  const MARGIN = 100;
+
+  if (state.selectedId) {
+    const p = PRODUCTS.find(x => x.id === state.selectedId);
+    if (p) {
+      drawProduct(p, rw, rd, rh, true);
+    }
+  } else {
+    // Show all fitting products faded
+    const fitting = filtered.filter(p => p.fits).slice(0, 4);
+    fitting.forEach((p, i) => {
+      drawProduct(p, rw, rd, rh, false, i, fitting.length);
+    });
+  }
+
+  // Center camera target
+  target.set(0, rh / 4, 0);
+  if (state.view === '3d') updateCameraFromSpherical();
+}
+
+function drawProduct(p, rw, rd, rh, highlighted, idx = 0, total = 1) {
+  const MARGIN = 100;
+  const pw = p.w, pd = p.d, ph = p.h;
+
+  // Place product: left-bottom corner + margin
+  let px, pz;
+  if (total <= 1) {
+    px = -rw/2 + MARGIN/2 + pw/2;
+    pz = -rd/2 + MARGIN/2 + pd/2;
+  } else {
+    // Grid placement
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    px = -rw/2 + MARGIN/2 + pw/2 + col * (pw + 60);
+    pz = -rd/2 + MARGIN/2 + pd/2 + row * (pd + 60);
+  }
+
+  if (p.type === 'jacuzzi') {
+    drawJacuzzi(px, pz, pw, pd, ph, highlighted, p);
+  } else {
+    drawSauna(px, pz, pw, pd, ph, highlighted, p);
+  }
+
+  // Footprint
+  drawFootprint(px, pz, pw, pd, highlighted);
+}
+
+function drawJacuzzi(px, pz, pw, pd, ph, highlighted, p) {
+  const alpha = highlighted ? 1 : 0.65;
+  const baseColor = highlighted ? 0x1a3a6e : 0x152a50;
+  const waterColor = highlighted ? 0x2a7fff : 0x1a5fcc;
+  const shellColor = highlighted ? 0x3a8aff : 0x2a6acc;
+
+  // Shell (outer tub)
+  const shellMat = new THREE.MeshLambertMaterial({ color: baseColor, opacity: alpha, transparent: alpha < 1 });
+  const shell = mk(new THREE.BoxGeometry(pw, ph * 0.9, pd), shellMat);
+  shell.position.set(px, ph * 0.45, pz);
+  scene.add(shell);
+
+  // Inner tub slightly smaller
+  const innerMat = new THREE.MeshLambertMaterial({ color: 0x0d1f3c, opacity: alpha, transparent: alpha < 1 });
+  const inner = mk(new THREE.BoxGeometry(pw * 0.82, ph * 0.7, pd * 0.82), innerMat);
+  inner.position.set(px, ph * 0.55, pz);
+  scene.add(inner);
+
+  // Water surface
+  const waterMat = new THREE.MeshLambertMaterial({
+    color: waterColor,
+    opacity: highlighted ? 0.85 : 0.5,
+    transparent: true
+  });
+  const water = mk(new THREE.BoxGeometry(pw * 0.78, 4, pd * 0.78), waterMat);
+  water.position.set(px, ph * 0.85, pz);
+  scene.add(water);
+
+  // Jets (small spheres on water)
+  if (highlighted && p.jets) {
+    const jetMat = new THREE.MeshLambertMaterial({ color: 0x88bbff, emissive: 0x2255aa });
+    const jCount = Math.min(8, Math.floor(p.jets / 8));
+    for (let i = 0; i < jCount; i++) {
+      const angle = (i / jCount) * Math.PI * 2;
+      const jx = px + Math.cos(angle) * pw * 0.32;
+      const jz = pz + Math.sin(angle) * pd * 0.32;
+      const jet = mk(new THREE.SphereGeometry(4, 6, 6), jetMat);
+      jet.position.set(jx, ph * 0.85, jz);
+      scene.add(jet);
+    }
+  }
+
+  // Control panel
+  if (highlighted) {
+    const panelMat = new THREE.MeshLambertMaterial({ color: 0x0a0f1a });
+    const panel = mk(new THREE.BoxGeometry(pw * 0.15, 12, 8), panelMat);
+    panel.position.set(px + pw * 0.38, ph * 0.92, pz - pd * 0.3);
+    scene.add(panel);
+
+    // Screen glow
+    const screenMat = new THREE.MeshBasicMaterial({ color: 0x00aaff, emissive: 0x006699 });
+    const screen = mk(new THREE.BoxGeometry(pw * 0.1, 8, 3), screenMat);
+    screen.position.set(px + pw * 0.38, ph * 0.93, pz - pd * 0.3);
+    scene.add(screen);
+  }
+
+  // Cover/lid edge
+  const lidMat = new THREE.MeshLambertMaterial({ color: 0x222222 });
+  const lid = mk(new THREE.BoxGeometry(pw + 4, 6, pd + 4), lidMat);
+  lid.position.set(px, ph * 0.9 + 3, pz);
+  scene.add(lid);
+}
+
+function drawSauna(px, pz, pw, pd, ph, highlighted, p) {
+  const alpha = highlighted ? 1 : 0.65;
+  const isWhite = p.name && p.name.toLowerCase().includes('wit');
+  const woodColor = isWhite ? 0xddd5c5 : 0x8b5c2a;
+  const darkWood = isWhite ? 0xc0b09a : 0x5c3615;
+
+  // Main cabin body
+  const bodyMat = new THREE.MeshLambertMaterial({ color: woodColor, opacity: alpha, transparent: alpha < 1 });
+  const body = mk(new THREE.BoxGeometry(pw, ph, pd), bodyMat);
+  body.position.set(px, ph / 2, pz);
+  scene.add(body);
+
+  // Wood grain lines (darker panels)
+  const plankMat = new THREE.MeshLambertMaterial({ color: darkWood, opacity: alpha * 0.6, transparent: true });
+  const plankCount = Math.floor(pw / 12);
+  for (let i = 0; i < plankCount; i++) {
+    const plank = mk(new THREE.BoxGeometry(2, ph - 10, pd + 2), plankMat);
+    plank.position.set(px - pw/2 + 6 + i * 12, ph/2, pz);
+    scene.add(plank);
+  }
+
+  // Door (glass panel)
+  const glassMat = new THREE.MeshLambertMaterial({
+    color: 0x88aacc,
+    opacity: highlighted ? 0.35 : 0.2,
+    transparent: true
+  });
+  const doorW = Math.min(60, pw * 0.5);
+  const door = mk(new THREE.BoxGeometry(doorW, ph * 0.85, 3), glassMat);
+  door.position.set(px - pw/2 + doorW/2 + 8, ph * 0.425, pz + pd/2);
+  scene.add(door);
+
+  // Door frame
+  const frameMat = new THREE.MeshLambertMaterial({ color: darkWood, opacity: alpha, transparent: alpha < 1 });
+  const frame = mk(new THREE.BoxGeometry(doorW + 6, ph * 0.85 + 6, 4), frameMat);
+  frame.position.set(px - pw/2 + doorW/2 + 8, ph * 0.425, pz + pd/2);
+  scene.add(frame);
+
+  // Bench inside (visible through glass)
+  if (highlighted) {
+    const benchMat = new THREE.MeshLambertMaterial({ color: darkWood });
+    const bench = mk(new THREE.BoxGeometry(pw * 0.7, 10, pd * 0.35), benchMat);
+    bench.position.set(px + pw * 0.1, ph * 0.5, pz - pd * 0.25);
+    scene.add(bench);
+
+    // Infrared panel glow
+    const irMat = new THREE.MeshBasicMaterial({ color: 0xff4400 });
+    const ir = mk(new THREE.BoxGeometry(pw * 0.6, ph * 0.5, 3), irMat);
+    ir.position.set(px, ph * 0.55, pz - pd/2 + 2);
+    scene.add(ir);
+
+    // Control panel
+    const cpMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
+    const cp = mk(new THREE.BoxGeometry(20, 14, 3), cpMat);
+    cp.position.set(px + pw/2 - 15, ph * 0.72, pz + pd/2);
+    scene.add(cp);
+  }
+
+  // Roof
+  const roofMat = new THREE.MeshLambertMaterial({ color: darkWood, opacity: alpha, transparent: alpha < 1 });
+  const roof = mk(new THREE.BoxGeometry(pw + 2, 8, pd + 2), roofMat);
+  roof.position.set(px, ph + 4, pz);
+  scene.add(roof);
+}
+
+function drawFootprint(px, pz, pw, pd, highlighted) {
+  // Footprint outline
+  const color = highlighted ? 0xc9a96e : 0x446688;
+  const mat = new THREE.LineBasicMaterial({ color, opacity: highlighted ? 0.9 : 0.4, transparent: true });
+  const points = [
+    new THREE.Vector3(px - pw/2, 3, pz - pd/2),
+    new THREE.Vector3(px + pw/2, 3, pz - pd/2),
+    new THREE.Vector3(px + pw/2, 3, pz + pd/2),
+    new THREE.Vector3(px - pw/2, 3, pz + pd/2),
+    new THREE.Vector3(px - pw/2, 3, pz - pd/2),
+  ];
+  const geo = new THREE.BufferGeometry().setFromPoints(points);
+  const line = new THREE.Line(geo, mat);
+  line.userData.dynamic = true;
+  scene.add(line);
+
+  // Shadow/fill plane
+  const fillMat = new THREE.MeshBasicMaterial({
+    color: highlighted ? 0x4a7aaa : 0x2a4a6a,
+    opacity: highlighted ? 0.12 : 0.05,
+    transparent: true
+  });
+  const fill = mk(new THREE.PlaneGeometry(pw, pd), fillMat);
+  fill.rotation.x = -Math.PI / 2;
+  fill.position.set(px, 2, pz);
+  scene.add(fill);
+}
+
+// ======================================================
+// INIT
+// ======================================================
+function init() {
+  initThree();
+  update();
+}
+
+window.addEventListener('load', init);
+window.addEventListener('resize', () => { resize(); });
+
+</script>
+</body>
+</html>
